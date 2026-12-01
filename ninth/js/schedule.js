@@ -1,6 +1,6 @@
 $(function(){
     var is_mobile = ((/Mobile|iPhone|iPod|BlackBerry|Windows Phone/i).test(navigator.userAgent || navigator.vendor || window.opera) ? true : false);
-    
+
     var ps1 = null;
     var ps2 = null;
 
@@ -31,116 +31,60 @@ $(function(){
 
     $(".ps__thumb-y").css({"background": "linear-gradient(to bottom, #fba6a2 0%, #fb7fa4 100%)"});
     $(".ps__thumb-x").css({"background": "linear-gradient(to right, #fba6a2 0%, #fb7fa4 100%)"});
-    
-    $('.access .button').click(function(){
-        $(this).hide();
-        $(this).siblings('div:not(.invisible)').show();
-    });
-    $('.access input').focus(function(){
-        $(this).select();
-    });
+
     var shifted = false;
     $(document).on('keyup keydown', function(e){shifted = e.shiftKey});
     $('.colorbubble').hover(function(){
-        var selector = 'table td>div'+$(this).data(!shifted||typeof($(this).data('shift-selector')) == 'undefined'?'selector':'shift-selector');
-        if(!shifted) {
-            $(selector).finish();
+        const shiftSelector = $(this).data('shift-selector');
+        const selector = shifted && shiftSelector ? shiftSelector : $(this).data('selector');
+        const lessons = $('table td > a:not(.invisible)');
+        const faded = lessons.filter(selector);
+        if (!shifted) {
+            faded.finish();
         }
 
-        $('table td>div:not('+($(this).data(!shifted||typeof($(this).data('shift-selector')) == 'undefined'?'selector':'shift-selector'))+')').fadeTo(300, 1);
-        $(selector).fadeTo(300, .25);
+        lessons.not(selector).fadeTo(300, 1);
+        faded.fadeTo(300, .25);
 
         SetParallel($(this).data('weektype') != "denum");
     }, function(){
         // if(!shifted)
         // 	$('table td>div').finish();
 
-        var week = new Date().getWeek();
+        var week = getScheduleWeek(new Date());
 
         NormalizeOpacity(week);
         SetParallel(GetWeekType(week));
     });
 
-    Date.prototype.getWeek = function() {
-        
-        /* Standalone realizations */
-        // var d = new Date(Date.UTC(this.getFullYear(), this.getMonth(), this.getDate()));
-        // var dayNum = d.getUTCDay() || 7;
-        // d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-        // var yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1));
-        // return Math.ceil((((d - yearStart) / 86400000) + 1)/7)
-
-        /* Date.format lib */
-        return (new Date()).format('W');
-
-    };
-
-    GetSelectorData = function(minutes){
-        var couple_num = "";
-
-        var schedule = [8*60+30];
-        for (let i = 1; i < 6*2; i++) {
-            if(i % 2 == 0)
-                schedule.push(schedule[i-1] + 20);
-            else
-                schedule.push(schedule[i-1] + 90);
-        }
-
-        if(minutes >= schedule[0] && minutes <= schedule[1])
-            couple_num = "first";
-        else if(minutes >= schedule[2] && minutes <= schedule[3])
-            couple_num = "second";
-        else if(minutes >= schedule[4] && minutes <= schedule[5])
-            couple_num = "third";
-        else if(minutes >= schedule[6] && minutes <= schedule[7])
-            couple_num = "fourth";
-        else if(minutes >= schedule[8] && minutes <= schedule[9])
-            couple_num = "fifth";
-        else if(minutes >= schedule[10] && minutes <= schedule[11])
-            couple_num = "sixth";
-
-        var weekday = "";
-        switch(new Date().getDay()){
-            case 1:
-                weekday = "mon";
-                break;
-            case 2:
-                weekday = "tue";
-                break;
-            case 3:
-                weekday = "wed";
-                break;
-            case 4:
-                weekday = "thu";
-                break;
-            case 5:
-                weekday = "fri";
-                break;
-        }
-        
-        return {couple_num: couple_num, weekday: weekday};
-    };
-
-    GetWeekType = function(week) {
-        return week % 2 == 1;
+    function getScheduleWeek(date) {
+        // The week containing 1 September 2021 is a numerator week.
+        const semesterStart = Date.UTC(2021, 7, 30);
+        const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+        return 1 + Math.floor((day - semesterStart) / (7 * 24 * 60 * 60 * 1000));
     }
 
-    BuildSelector = function(couple_num, weekday, week, long_num) {
-        if (!long_num) {
-            long_num = false;
-        }
-
-        var selector = '';
-
-        ['div', 'a'].forEach(function(element) {
-            selector += 'table tr.'+couple_num+' td.'+weekday+(long_num ? '.long-'+long_num : '')+'>' + element + ':'+(GetWeekType(week)?"first":"last")+'-of-type,';
-        });
-        
-        return selector.length > 0 ? selector.substr(0, selector.length - 1) : '';
+    function GetWeekType(week) {
+        return week % 2 !== 0;
     }
 
-    FadeOutAll = function() {
-        $('table td>div').fadeTo(300, 1);
+    const lessonSlots = [
+        { row: 'fifth', start: 15 * 60 + 50, end: 17 * 60 + 20 },
+        { row: 'sixth', start: 17 * 60 + 40, end: 19 * 60 + 10 },
+        { row: 'seventh', start: 19 * 60 + 30, end: 21 * 60 }
+    ];
+    const weekdays = ['', 'mon', 'tue', 'wed', 'thu', 'fri', ''];
+
+    function getCurrentLessonSelector(date, week) {
+        const weekday = weekdays[date.getDay()];
+        const minutes = date.getHours() * 60 + date.getMinutes();
+        const slot = lessonSlots.find(({ start, end }) => minutes >= start && minutes < end);
+        if (!weekday || !slot) {
+            return '';
+        }
+
+        const type = GetWeekType(week) ? 'num' : 'denum';
+        return 'table tr.' + slot.row + ' td.' + weekday + ' > a.' + type;
     }
 
     NormalizeOpacity = function(week) {
@@ -158,51 +102,24 @@ $(function(){
         });
     }
 
-    UpdateTime = function(){
-        var week = new Date().getWeek();
+    function UpdateTime() {
+        const now = new Date();
+        const week = getScheduleWeek(now);
+        const selector = getCurrentLessonSelector(now, week);
 
-        var hours = new Date().getHours();
-        var minutes = new Date().getMinutes();
-
-        minutes = hours*60 + minutes;
-        
-        $('table td>div,table td>a').removeClass('blue');
-
-        var selector = null;
-        var sliced = 0;
-        
-        do {
-
-            if(minutes < 8*60+30)
-                break;
-
-            var d = GetSelectorData(minutes);
-            couple_num = d.couple_num;
-            weekday = d.weekday;
-
-            if(couple_num == '' || weekday == '')
-                break;
-
-            var selector = BuildSelector(couple_num, weekday, week, sliced >= 1 ? sliced+1 : false);
-
-            minutes -= 110;
-
-            sliced++;
-
-        } while (!$(selector).children().length);
-
-        if(selector != undefined)
+        $('table td > a').removeClass('blue');
+        if (selector) {
             $(selector).addClass('blue');
+        }
 
         $('.colorbubble.denum_s, .colorbubble.num_s').removeClass('blue');
-        $('.colorbubble.'+(GetWeekType(week)?'':'de')+'num_s').addClass('blue');
-        
-        NormalizeOpacity(week);
+        $('.colorbubble.' + (GetWeekType(week) ? '' : 'de') + 'num_s').addClass('blue');
 
+        NormalizeOpacity(week);
         SetParallel(GetWeekType(week));
-    };
+    }
     UpdateTime();
-    setInterval(UpdateTime, 100*60*10);
+    setInterval(UpdateTime, 10000);
 
     $('.overlay').click(function(e) {
         if ($(e.target).parents('.modal').length || $(e.target).hasClass('modal')) {
@@ -213,13 +130,13 @@ $(function(){
 
     $(document).on('click', '.page-navigator', function(e) {
         e.preventDefault();
-        
+
         var self = $(this);
         var book = self.parents('.book');
         book.find('.page:not([data-page-id="' + self.data('target') + '"])').removeClass('active');
         book.find('.page[data-page-id="' + self.data('target') + '"]').addClass('active');
     });
-    
+
     $(document).on('click', '.toggle-data', function() {
         var self = $(this);
         var text = self.html();
@@ -232,14 +149,14 @@ $(function(){
         var self = $(this);
         var studentName = self.find('.js-generator-form-name').val();
         Cookies.set('studentName', studentName, { expires: 365 });
-        
+
         $.ajax({
             url: 'generator/generate.php',
             data: self.serialize(),
             success: function(data) {
                 data = JSON.parse(data);
                 var link = $('.generator-success').removeClass('d-none').find('.js-link');
-                link.html(data.loadname);
+                link.text(data.loadname);
                 link.attr('download', data.loadname);
                 link.attr('href', data.file);
             }
@@ -271,7 +188,7 @@ $(function(){
         var option = self.find(':selected');
 
         $('.js-generator-form-teacher').val(option.data('teacher'));
-        $('.js-generator-form-teacher-position').val(option.data('teacher-position'));
+        $('.js-generator-form-teacher-position').val(option.data('teacher-position') || '');
         $('.js-generator-form-discipline').val(option.val());
     });
 
@@ -284,16 +201,16 @@ $(function(){
             case 'dark':
                 theme = 'black';
                 break;
-        
+
             case 'normal':
                 theme = 'dark';
                 break;
-        
+
             default:
                 theme = 'normal';
                 break;
         }
-        
+
         body.removeClass(['darktheme', 'blacktheme', 'normaltheme']);
         body.addClass(theme + 'theme');
 

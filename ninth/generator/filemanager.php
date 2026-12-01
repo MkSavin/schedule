@@ -42,7 +42,8 @@ function xcopy($source, $dest, $permissions = 0755)
     return true;
 }
 
-function _zip($folder, &$zipFile, $exclusiveLength) {
+function _zip($folder, &$zipFile, $exclusiveLength)
+{
 
     $handle = opendir($folder);
     while (false !== $f = readdir($handle)) {
@@ -60,8 +61,9 @@ function _zip($folder, &$zipFile, $exclusiveLength) {
     closedir($handle);
 }
 
-function zip($folder, $zippath) {
-    
+function zip($folder, $zippath)
+{
+
     if (!extension_loaded('zip') || !file_exists($folder)) {
         return false;
     }
@@ -75,7 +77,8 @@ function zip($folder, $zippath) {
 
 }
 
-function rmdir_recursive($dir) {
+function rmdir_recursive($dir)
+{
     foreach(scandir($dir) as $file) {
         if ('.' === $file || '..' === $file) continue;
         if (is_dir("$dir/$file")) rmdir_recursive("$dir/$file");
