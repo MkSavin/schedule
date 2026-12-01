@@ -32,13 +32,6 @@ $(function(){
     $(".ps__thumb-y").css({"background": "linear-gradient(to bottom, #fba6a2 0%, #fb7fa4 100%)"});
     $(".ps__thumb-x").css({"background": "linear-gradient(to right, #fba6a2 0%, #fb7fa4 100%)"});
     
-    $('.access .button').click(function(){
-        $(this).hide();
-        $(this).siblings('div:not(.invisible)').show();
-    });
-    $('.access input').focus(function(){
-        $(this).select();
-    });
     var shifted = false;
     $(document).on('keyup keydown', function(e){shifted = e.shiftKey});
     $('.colorbubble').hover(function(){

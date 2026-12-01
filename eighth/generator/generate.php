@@ -19,9 +19,22 @@ include 'filemanager.php';
 
 $hash = md5($studentName . "!-=" . $studentGroup . "!-=" . $teacherName . "!-=" . $teacherGroup . "!-=" . $discipline . "!-=" . $workNumber . "!-=" . $city . "!-=" . $year);
 
-$cRoot = $root . '/cache'.'/' . $hash;
+$cacheDir = $root . '/cache';
+if (!is_dir($cacheDir) && !@mkdir($cacheDir, 0755) && !is_dir($cacheDir)) {
+    http_response_code(500);
+    echo json_encode(["status" => "error"]);
+    return;
+}
 
-if (!is_dir($cRoot) || !file_exists($cRoot . ".docx")) {
+$cRoot = $cacheDir . '/' . $hash;
+$lock = @fopen($cRoot . '.lock', 'c');
+if ($lock === false || !flock($lock, LOCK_EX)) {
+    http_response_code(500);
+    echo json_encode(["status" => "error"]);
+    return;
+}
+
+if (!file_exists($cRoot . ".docx")) {
 
     if (is_dir($cRoot)) {
         rmdir_recursive($cRoot);
@@ -56,18 +69,21 @@ if (!is_dir($cRoot) || !file_exists($cRoot . ".docx")) {
 
 }
 
+flock($lock, LOCK_UN);
+fclose($lock);
+
 $logDir = $root . "/logs/";
 
 if (!is_dir($logDir)) {
-    mkdir($logDir);
+    @mkdir($logDir);
 }
 
 $loadname = str_replace('-', '', $studentGroup) . "-" . $discipline . "#" . $workNumber . "-" . $studentName . ".docx";
 
-file_put_contents($logDir . date('Y.m.d') . ".log", date("H:i:s") . ": " . $loadname . "\n", FILE_APPEND);
+file_put_contents($logDir . date('Y.m.d') . ".log", date("H:i:s") . ": " . $loadname . "\n", FILE_APPEND | LOCK_EX);
 
 echo json_encode([
     "status" => "ok",
-    "file" => str_replace($_SERVER['DOCUMENT_ROOT'], '', str_replace('\\', '/', $cRoot)) . '.docx',
+    "file" => rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/cache/' . $hash . '.docx',
     "loadname" => $loadname,
 ]);

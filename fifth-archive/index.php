@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/../includes/schedule.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,7 +11,7 @@
 	<meta property="og:description" content="Интеграктивное расписание пятого семестра группы ПРИ-117 института ИТиР ВлГУ">
 	<meta property="og:image" content="img/ogimg.png">
 	<meta property="og:type" content="article">
-	<meta property="og:url" content="//dl.mksavin.ru/schedule/fifth/">
+	<meta property="og:url" content="//dl.mksavin.ru/schedule/fifth-archive/">
 </head>
 <body>
 	<link rel="stylesheet" href="engine/css.php?p=perfectscrollbar">
@@ -22,12 +23,16 @@
 		<div class="modal right">
 			<div class="title">Файлы</div>
 			<div class="container ps">
-			<?
+			<?php
 			// Сканируем папку
-			$files = array_diff(scandir('./dl/'), ["..", "."]);
-			
+			$downloadDir = __DIR__ . '/dl/';
+			$files = is_dir($downloadDir) ? (scandir($downloadDir) ?: []) : [];
+
 			// Проходимся по файлам
-			foreach($files as $key => $file){
+			foreach ($files as $file) {
+				if ($file[0] === '.' || !is_file($downloadDir . $file)) {
+					continue;
+				}
 
 				// Запоминаем название файла с родн. кодировкой
 				$_file = $file;
@@ -51,8 +56,6 @@
 				$contents = false;
 				$type_r = strtoupper($type);
 				$contentstyle = "";
-				$link = "";
-				$nosize = false;
 
 				// Получаем данные по типам
 				switch($type) {
@@ -63,17 +66,9 @@
 						$image = $file;
 						break;
 
-					case "link":
-						$contents = mb_substr(file_get_contents('./dl/'.$_file), 0, 150);
-						$contents = Encoding::ToUTF8($contents);
-						$type_r = "ССЫЛКА";
-						$link = $contents;
-						$nosize = true;
-					break;
-
 					case "txt":
-						$contents = mb_substr(file_get_contents('./dl/'.$_file), 0, 150);
-						$contents = Encoding::ToUTF8($contents);
+						$contents = Encoding::ToUTF8(file_get_contents($downloadDir . $_file) ?: '');
+						$contents = mb_substr($contents, 0, 150, 'UTF-8');
 						$type_r = "ТЕКСТ";
 						break;
 
@@ -83,10 +78,6 @@
 
 					case "pas":
 						$type_r = "ПАСКАЛЬ";
-						break;
-
-					case "pdf":
-						$type_r = "PDF";
 						break;
 
 					case "doc":
@@ -100,15 +91,15 @@
 					$image = " ";
 				}
 
-				if(!$image && file_exists("./img/filetypes/".$type.".png"))
+				if(!$image && file_exists(__DIR__ . "/img/filetypes/".$type.".png"))
 					$image = "img/filetypes/".$type.".png";
 
-				if(file_exists("./img/filetypes/".$type."_white.png"))
+				if(file_exists(__DIR__ . "/img/filetypes/".$type."_white.png"))
 					$image_white = "img/filetypes/".$type."_white.png";
-				else 
+				else
 					$image_white = $image;
 
-				$filesize = filesize('./dl/'.$_file);
+				$filesize = filesize($downloadDir . $_file);
 
 				$filesize_suffix = ["Б", "КБ", "МБ", "ГБ", "ТБ", "ПБ"];
 				$i = 0;
@@ -121,31 +112,29 @@
 				$filesize_s = $filesize." ".$filesize_suffix[$i];
 
 			?>
-				<a href="<?=$link ? trim(str_replace('\n', '', $link)) : 'dl/'.rawurlencode($file)?>" download="<?=$file?>" class="file dl <?=$type?>">
+				<a href="<?=escapeHtml('dl/' . rawurlencode($file))?>" download="<?=escapeHtml($file)?>" class="file dl <?=escapeHtml($type)?>">
 					<div class="content"<?=$contentstyle?>>
-						<?if(!$contents){?>
-						<img src="<?=$image?>" class="unhovered" alt="">
-						<img src="<?=$image_white?>" class="hovered" alt="">
-						<?}?>
-						<?if(!$nosize){?>
+						<?php if(!$contents){?>
+						<img src="<?=escapeHtml($image)?>" class="unhovered" alt="">
+						<img src="<?=escapeHtml($image_white)?>" class="hovered" alt="">
+						<?php }?>
 						<span class="info">
 							<span class="fl_l"></span>
 							<span class="fl_r"><img src="img/download.svg" alt="" width="10"> <?=$filesize_s?></span>
 						</span>
-						<?}?>
 						<span class="text">
-							<?=$contents?>
+							<?=escapeHtml($contents)?>
 						</span>
 					</div>
 					<div class="data">
-						<span class="type"><?=$type_r?></span>
-						<span class="title"><?=$name?></span>
+						<span class="type"><?=escapeHtml($type_r)?></span>
+						<span class="title"><?=escapeHtml($name)?></span>
 					</div>
 				</a>
-			<?}?>
-			<?if(count($files) == 0){?>
+			<?php }?>
+			<?php if(count($files) == 0){?>
 				Файлов, приложенных к сайту, нет
-			<?}?>
+			<?php }?>
 			</div>
 		</div>
 	</div>
@@ -156,7 +145,7 @@
 				<b>5 СЕМЕСТР</b>
 			</div>
 		</div>
-		<?/* 
+		<?php /*
 		<div class="fl_r">
 			<div class="dates"><a href="#">&lt; 1 сент</a> - <a href="#">31 дек &gt;</a></div>
 		</div>
@@ -416,7 +405,7 @@
 							<div class="bottom">п</div>
 						</div>
 						<div class="rsb">
-							<div class="group-location"><span class="group-marker" group-num="А" group-denum="Б">А</span> <span>213-3</span></div>
+							<div class="group-location"><span class="group-marker" group-num="Б" group-denum="А">Б</span> <span>213-3</span></div>
 							<div class="couple_name">ММГО</div>
 							<div class="teacher">Жигалов</div>
 						</div>
@@ -427,31 +416,31 @@
 							<div class="bottom">п</div>
 						</div>
 						<div class="rsb">
-							<div class="group-location"><span class="group-marker" group-num="Б" group-denum="А">Б</span> <span>314-3</span></div>
+							<div class="group-location"><span class="group-marker" group-num="А" group-denum="Б">А</span> <span>314-3</span></div>
 							<div class="couple_name">ИГС</div>
 							<div class="teacher">Монахова</div>
 						</div>
 					</div>
 				</td>
 				<td class="fri splitted">
-					<div class="red num lab">
+					<div class="purple num lab">
 						<div class="sb">
 							<div>3</div>
 							<div class="bottom">ч</div>
 						</div>
 						<div class="rsb">
-							<div class="group-location">А <span>424-2</span></div>
+							<div class="group-location">Б <span>424-2</span></div>
 							<div class="couple_name">ТП</div>
 							<div class="teacher">Вершинин</div>
 						</div>
 					</div>
-					<div class="purple denum lab">
+					<div class="red denum lab">
 						<div class="sb">
 							<div>3</div>
 							<div class="bottom">з</div>
 						</div>
 						<div class="rsb">
-							<div class="group-location">Б <span>424-2</span></div>
+							<div class="group-location">А <span>424-2</span></div>
 							<div class="couple_name">ТП</div>
 							<div class="teacher">Вершинин</div>
 						</div>
@@ -473,7 +462,7 @@
 							<div class="bottom">п</div>
 						</div>
 						<div class="rsb">
-							<div class="group-location"><span class="group-marker" group-num="А" group-denum="Б">А</span> <span>418-2</span></div>
+							<div class="group-location"><span class="group-marker" group-num="Б" group-denum="А">Б</span> <span>418-2</span></div>
 							<div class="couple_name">РПС</div>
 							<div class="teacher">Трифонов</div>
 						</div>
@@ -484,7 +473,7 @@
 							<div class="bottom">п</div>
 						</div>
 						<div class="rsb">
-							<div class="group-location"><span class="group-marker" group-num="Б" group-denum="А">Б</span> <span>314-3</span></div>
+							<div class="group-location"><span class="group-marker" group-num="А" group-denum="Б">А</span> <span>314-3</span></div>
 							<div class="couple_name">ИГС</div>
 							<div class="teacher">Монахова</div>
 						</div>
@@ -518,13 +507,6 @@
 	</main>
 	<footer>
 		<a href="//elerance.com" class="copyright" title="© Elerance Studio, Максим Савин"><span><img src="img/elerance_wt.svg" width="26" height="26" alt="Elerance logo"></span></a>
-		<div class="access">
-			<a href="#" class="button"><img src="img/key.svg" alt="К" height="18">Доступы</a>
-			<div>
-				<img src="img/user.svg" alt="К" height="16"> <input type="text" name="l" spellcheck="false" readonly value="stu-pri117" id="user">
-				<img src="img/key.svg" alt="К" height="16"> <input type="text" name="p" spellcheck="false" readonly value="<?=include 'pass.php'?>" id="key">
-			</div>
-		</div>
 		<div class="colorbubble red" data-shift-selector=":not(.red)" data-selector=".purple"><span>А</span> Группа <b>А</b></div>
 		<div class="colorbubble purple" data-shift-selector=":not(.purple)" data-selector=".red"><span>Б</span> Группа <b>Б</b></div>
 		<div class="colorbubble blue" data-selector=":not(.blue)"><span></span> Сейчас</div>
@@ -533,7 +515,7 @@
 		<div class="colorbubble" data-selector=":not(.lab)"><span></span> Лабораторные</div>
 		<div class="colorbubble" data-selector=":not(.lection)"><span></span> Лекции</div>
 	</footer>
-	<script src="engine/js.php?p=jquery-3.3.1,perfectscrollbar,date.format,schedule"></script>
+	<script src="engine/js.php?p=jquery-3.3.1,perfectscrollbar,schedule"></script>
 	<script type="text/javascript" >!function(e,t,a){(t[a]=t[a]||[]).push(function(){try{t.yaCounter45535101=new Ya.Metrika({id:45535101,clickmap:!0,trackLinks:!0,accurateTrackBounce:!0,webvisor:!0})}catch(e){}});var c=e.getElementsByTagName("script")[0],n=e.createElement("script"),r=function(){c.parentNode.insertBefore(n,c)};n.type="text/javascript",n.async=!0,n.src="https://mc.yandex.ru/metrika/watch.js","[object Opera]"==t.opera?e.addEventListener("DOMContentLoaded",r,!1):r()}(document,window,"yandex_metrika_callbacks");</script>
 	<noscript><div><img src="https://mc.yandex.ru/watch/45535101" style="position:absolute; left:-9999px;" alt=""/></div></noscript>
 	<!--Эта страница находится под охраной святой статьи 146 УК РФ-->
